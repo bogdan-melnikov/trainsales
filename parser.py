@@ -1,6 +1,6 @@
 import json
 import urllib.request
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from playwright.sync_api import sync_playwright
 
 CITIES = {
@@ -31,10 +31,13 @@ CITIES = {
 }
 
 
+MSK_TZ = timezone(timedelta(hours=3))
+
+
 def detect_current_city() -> str:
     """Определяет текущий город пользователя по IP-адресу."""
     try:
-        with urllib.request.urlopen("http://ip-api.com", timeout=5) as response:
+        with urllib.request.urlopen("http://ip-api.com/json/", timeout=5) as response:
             data = json.loads(response.read().decode("utf-8"))
             city = data.get("city")
             if city:
@@ -51,11 +54,14 @@ def get_city_slug(city_name: str) -> str:
 
 
 def format_msk_time(utc_string: str) -> str:
-    """Переводит строку вида '2026-12-30T21:01:00Z' в московское время '31.12.2026 00:01'"""
+    """Переводит ISO-строку (например, '2026-12-30T21:01:00Z' или со смещением) в московское время '31.12.2026 00:01'."""
     if not utc_string:
         return ""
-    dt_utc = datetime.fromisoformat(utc_string.replace("Z", ""))
-    dt_msk = dt_utc + timedelta(hours=3)
+    normalized = utc_string[:-1] + "+00:00" if utc_string.endswith("Z") else utc_string
+    dt = datetime.fromisoformat(normalized)
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    dt_msk = dt.astimezone(MSK_TZ)
     return dt_msk.strftime("%d.%m.%Y %H:%M")
 
 
@@ -149,8 +155,10 @@ def get_yandex_tickets(from_city: str = "", to_city: str = "", date: str = "") -
                     break
                 page.wait_for_timeout(1000)
 
-        except Exception as e:
-            print(f"Ошибка при открытии страницы: {e}")
+            if not search_finished:
+                raise TimeoutError(
+                    f"Превышено время ожидания ответа от Яндекс.Путешествий ({from_city} -> {to_city}, {date})"
+                )
         finally:
             context.close()
 

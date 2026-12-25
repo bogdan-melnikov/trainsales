@@ -142,7 +142,7 @@ func getSlug(city string) string {
 	if slug, ok := replacements[city]; ok {
 		return slug
 	}
-	return url.QueryEscape(city)
+	return url.PathEscape(city)
 }
 
 func formatClass(class string) string {

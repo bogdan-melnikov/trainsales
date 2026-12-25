@@ -22,7 +22,7 @@ func Load() Config {
 	_ = godotenv.Load()
 
 	return Config{
-		HTTPAddr:       getEnv("HTTP_ADDR", ":8080"),
+		HTTPAddr:       getEnv("HTTP_ADDR", "127.0.0.1:8080"),
 		ParserURL:      getEnv("PARSER_URL", "http://127.0.0.1:8000"),
 		DBPath:         getEnv("DB_PATH", "tickets.db"),
 		CheckInterval:  getDuration("CHECK_INTERVAL", 2*time.Minute),

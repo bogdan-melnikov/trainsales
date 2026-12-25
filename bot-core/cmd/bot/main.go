@@ -57,17 +57,12 @@ func main() {
 	}()
 
 	if cfg.TelegramToken != "" {
-		tgBot := bot.NewBot(cfg.TelegramToken, w)
-		botDone := make(chan struct{})
-		go func() {
-			<-ctx.Done()
-			close(botDone)
-		}()
+		tgBot := bot.NewBot(cfg.TelegramToken, w, cfg.CheckInterval)
 
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			tgBot.Start(botDone)
+			tgBot.Start(ctx)
 		}()
 	}
 
